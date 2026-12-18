@@ -9,8 +9,64 @@ label{margin-top:12px;margin-bottom:5px}input,select,textarea{min-width:0;min-he
 .tabBar>button{flex:0 0 40px;padding:0;border:0;background:transparent;color:#ff8426;font-size:24px}
 .tabBar>button:disabled{color:#666;cursor:default}
 nav::-webkit-scrollbar{display:none}nav button{position:relative;flex:0 0 108px;max-width:none;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:transparent;border:0;border-radius:0;padding:10px 8px 13px;color:#999;font-size:13px;white-space:nowrap}nav button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}nav button.active{color:#ff8426;font-weight:600}nav button.active::after{content:'';position:absolute;bottom:0;left:10px;right:10px;height:3px;border-radius:3px 3px 0 0;background:#ff8426}nav button:focus-visible{outline:2px solid #ff8426;outline-offset:-3px}
-#welcome{width:min(92vw,400px);max-height:92dvh;overflow:auto;background:#191919;color:#eee;border:1px solid #444;border-radius:20px;padding:24px}#welcome::backdrop{background:#111}#welcome h2{text-align:center;color:#ff8426;font-size:28px}#welcome .intro{text-align:center;color:#bbb}#welcome section{line-height:1.6}#welcome button{width:100%;margin-top:12px}#welcomeConnect{background:#fff;color:#222;font-weight:bold}#welcomeSkip{background:transparent;color:#bbb;border:0}#welcomeStatus{display:block;overflow-wrap:anywhere;margin-top:12px}#welcome button:disabled{opacity:.5}</style><header>◆ トレログ <small>TRAINING LOG</small></header><main id="main"></main><div class="tabBar" id="tabBar">
+#welcome{width:min(92vw,400px);max-height:92dvh;overflow:auto;background:#191919;color:#eee;border:1px solid #444;border-radius:20px;padding:24px}#welcome::backdrop{background:#111}#welcome h2{text-align:center;color:#ff8426;font-size:28px}#welcome .intro{text-align:center;color:#bbb}#welcome section{line-height:1.6}#welcome button{width:100%;margin-top:12px}#welcomeConnect{background:#fff;color:#222;font-weight:bold}#welcomeSkip{background:transparent;color:#bbb;border:0}#welcomeStatus{display:block;overflow-wrap:anywhere;margin-top:12px}#welcome button:disabled{opacity:.5}
+/* Ver.1.0.9 · independent entry fields, record tables and stacked volume history */
+.sectionTitle{border-left:3px solid #ff8426;padding-left:9px;line-height:1.35}
+.volumeSection{padding:14px 12px;overflow:hidden}
+.volumeSwitch{display:flex;gap:0;margin:12px 0;border:1px solid #555;border-radius:9px;overflow:hidden}
+.volumeSwitch button{flex:1;background:transparent;border:0;border-radius:0;color:#ccc;font-weight:600;min-height:44px}
+.volumeSwitch button.selected{background:#ff8426;color:#151515}
+.volumeSection #dashAnchor{margin-top:0}
+.volumeSection #volumeRange{font-size:12px;line-height:1.5}
+.stackCard{padding:12px 8px 9px;margin:12px 0;border:1px solid #454545;border-radius:11px;background:#1c1c1c;min-width:0}
+.stackHeading{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:0 3px}
+.stackHeading h3{font-size:18px;margin:2px 0 6px}
+.stackHeading small{font-size:12px}
+.stackLayout{display:flex;gap:5px;width:100%;align-items:flex-start;min-width:0}
+.stackAxis{flex:0 0 42px;display:flex;flex-direction:column;justify-content:space-between;height:172px;margin-top:14px;text-align:right;font-size:10px;line-height:1;color:#aaa;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stackAxis span{transform:translateY(-50%)}
+.stackScroll{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:none;padding:14px 0 0;touch-action:pan-x pan-y}
+.stackScroll::-webkit-scrollbar{display:none}
+.stackTrack{display:flex;min-width:max-content;position:relative}
+.stackCol{flex:0 0 clamp(40px,calc((min(100vw,650px) - 130px)/7),68px);width:clamp(40px,calc((min(100vw,650px) - 130px)/7),68px);min-width:0;text-align:center;position:relative}
+.stackBarSlot{position:relative;display:block;height:172px;width:100%;border:0;border-radius:0;padding:0;overflow:visible;background:repeating-linear-gradient(to top,#5555 0,#5555 1px,transparent 1px,transparent 25%);cursor:pointer}
+.stackBarSlot:focus-visible{outline:2px solid #ff8426;outline-offset:-2px}
+.stackBar{position:absolute;bottom:0;left:12%;right:12%;display:flex;flex-direction:column-reverse;overflow:hidden;border-radius:3px 3px 0 0}
+.stackBar>span{display:block;flex-shrink:0;width:100%}
+.stackTotal{position:absolute;left:0;right:0;font-size:10px;line-height:12px;white-space:nowrap;color:#ddd;font-weight:600;font-variant-numeric:tabular-nums;pointer-events:none}
+.stackX{display:block;line-height:20px;height:23px;white-space:nowrap;font-size:10px;font-variant-numeric:tabular-nums}
+.graphNav{display:flex;align-items:center;justify-content:space-between;margin-top:1px;gap:4px}
+.graphNav button{border:0;background:transparent;color:#ff9a50;padding:8px 2px;min-height:36px;font-size:12px}
+.graphNav button:disabled{color:#707070;cursor:default}
+.graphNav small{font-size:10px;color:#999}
+.graphDetail{font-size:12px;color:#ddd;line-height:1.6;overflow-wrap:anywhere;padding:0 3px}
+.graphDetail:not(:empty){padding:7px 5px;background:#292929;border-radius:5px;margin-bottom:6px}
+.stackLegend{display:flex;flex-wrap:wrap;gap:7px 12px;border-top:1px solid #3e3e3e;padding-top:9px;margin-top:3px}
+.stackLegend label{display:flex;align-items:center;gap:5px;margin:0;min-height:28px;cursor:pointer;color:#dedede;font-size:12px;overflow-wrap:anywhere}
+.stackLegend input[type=checkbox]{accent-color:#ff8426;width:17px;height:17px;min-height:0;margin:0;flex:0 0 17px;cursor:pointer}
+.stackLegend i{width:12px;height:12px;border-radius:2px;flex:0 0 12px}
+.breakdownHeading{margin-top:23px}
+.noSeries{font-size:12px;margin:7px 0 3px}
+.goalSummary{margin:6px 3px 0;font-size:12px;color:#bcbcbc}
+.recordHeader{display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:8px}
+.recordIdentity{flex:1;min-width:0;overflow-wrap:anywhere}
+.recordtitle{margin:0 0 3px}.recordtitle b{font-size:16px}
+.recordActions{display:flex;align-items:center;gap:0;flex:0 0 auto}
+.iconAction,.setGrid .deleteSet{background:transparent;border:0;border-radius:0;color:#c9c9c9;box-shadow:none}
+.iconAction{display:grid;place-items:center;width:38px;height:44px;padding:6px}
+.iconAction svg,.setGrid .deleteSet svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.iconAction:focus-visible,.deleteSet:focus-visible{outline:2px solid #ff8426;outline-offset:-3px}
+.recordSets{width:100%;text-align:center;border-collapse:separate;border-spacing:0;border:1px solid #555;border-radius:7px;overflow:hidden;font-size:14px;font-variant-numeric:tabular-nums}
+.recordSets th,.recordSets td{padding:7px 4px;border-bottom:1px solid #444;border-right:1px solid #444}
+.recordSets th{background:#303030;font-size:12px;color:#ddd;font-weight:500}
+.recordSets tr>:last-child{border-right:0}.recordSets tbody tr:last-child td{border-bottom:0}
+.recordTotal{display:block;text-align:right;margin-top:6px;color:#bbb}.recordNote{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+.setActions .addSetAction{background:transparent;border:0;color:#ff9a50}
+.calgrid .sat{color:#83aacf}.calgrid .sun{color:#df8b85}
+.day.chosen{background:#ff8426;color:#171717;font-weight:600}
+.day.chosen .dot{background:#fff}
+</style><header>◆ トレログ <small>TRAINING LOG</small></header><main id="main"></main><div class="tabBar" id="tabBar">
 <button type="button" id="tabLeft" hidden aria-label="タブを左にスクロール" aria-controls="nav">〈</button>
 <nav id="nav"></nav>
 <button type="button" id="tabRight" hidden aria-label="タブを右にスクロール" aria-controls="nav">〉</button>
-</div><dialog id="welcome" aria-labelledby="welcomeTitle" oncancel="event.preventDefault()"><h2 id="welcomeTitle">◆ トレログ</h2><p class="intro">理想のカラダへ。<br>日々の記録を、いつでもどこでも。</p><section><b>クラウド保存</b><br><small>自分のGoogle Driveに記録や写真を保存</small><hr><b>複数端末で同期</b><br><small>スマホ・PCで同じ記録を共有</small><hr><b>プライバシー保護</b><br><small>アプリが作成したファイルに限定してアクセス</small></section><button id="welcomeConnect" onclick="connectCloud()">Googleで始める</button><button id="welcomeSkip" onclick="finishWelcome()">連携せずに始める</button><small id="welcomeStatus" role="status" aria-live="polite">あとから設定画面でも連携できます。</small></dialog><script src="cloud.js?v=1.0.8"></script><script src="app.js?v=1.0.8"></script></html>
+</div><dialog id="welcome" aria-labelledby="welcomeTitle" oncancel="event.preventDefault()"><h2 id="welcomeTitle">◆ トレログ</h2><p class="intro">理想のカラダへ。<br>日々の記録を、いつでもどこでも。</p><section><b>クラウド保存</b><br><small>自分のGoogle Driveに記録や写真を保存</small><hr><b>複数端末で同期</b><br><small>スマホ・PCで同じ記録を共有</small><hr><b>プライバシー保護</b><br><small>アプリが作成したファイルに限定してアクセス</small></section><button id="welcomeConnect" onclick="connectCloud()">Googleで始める</button><button id="welcomeSkip" onclick="finishWelcome()">連携せずに始める</button><small id="welcomeStatus" role="status" aria-live="polite">あとから設定画面でも連携できます。</small></dialog><script src="cloud.js?v=1.0.9"></script><script src="app.js?v=1.0.9"></script></html>
