@@ -4,8 +4,14 @@ let lastSyncMessage="未接続（端末内保存）";function status(t){lastSync
 function openStore(){return new Promise((resolve,reject)=>{let r=indexedDB.open('trelog-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('data');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function readLocal(){return new Promise((resolve,reject)=>{let r=store.transaction('data').objectStore('data').get('snapshot');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
 function persistLocal(){let snapshot=JSON.stringify(db);pendingLocal=pendingLocal.catch(()=>{}).then(()=>new Promise((resolve,reject)=>{let t=store.transaction('data','readwrite');t.objectStore('data').put(snapshot,'snapshot');t.oncomplete=resolve;t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)}));pendingLocal.catch(()=>alert('端末への保存に失敗しました。JSONバックアップを保存してください。'));}
+async function installSnapshot(next){
+ const previous=db;
+ db=next;
+ try{persistLocal();await pendingLocal}
+ catch(e){if(db===next)db=previous;throw Error('端末に保存できません。空き容量を確認してください。')}
+}
 async function boot(){try{store=await openStore();let x=await readLocal();if(x)db=JSON.parse(x);else {persistLocal();await pendingLocal;} }catch(e){alert('端末データベースを開けません。保存できない可能性があります。')}render();showWelcome()} 
-function cloudPanel(){return `<section><h3>Google Drive 同期</h3><small id="cloudStatus">${esc(lastSyncMessage)}</small><button onclick="connectCloud()">Googleに接続</button> <button onclick="syncCloud()">今すぐ同期</button> <button onclick="disconnectCloud()">切断</button><p>接続だけではデータは変わりません。「今すぐ同期」で記録と写真をまとめます。同期後は接続中の変更を自動保存します。</p></section>`}
+function cloudPanel(){return `<section><h3>Google Drive 同期</h3><small id="cloudStatus" role="status" style="display:block;margin:8px 0 14px">${esc(lastSyncMessage)}</small><button onclick="connectCloud()">Googleに接続</button> <button onclick="syncCloud()">今すぐ同期</button> <button onclick="disconnectCloud()">切断</button><p>接続後に「今すぐ同期」を押してください。端末とDriveの記録や体型写真をまとめます。同期後は接続中の変更を自動保存します。</p><div class="policyLinks"><a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="terms.html" target="_blank" rel="noopener">利用規約</a></div></section>`}
 let gisLoading;
 function loadGIS(){if(gisLoading)return gisLoading;gisLoading=new Promise((resolve,reject)=>{if(window.google?.accounts?.oauth2)return resolve();let s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=resolve;s.onerror=reject;document.head.append(s)}).catch(e=>{gisLoading=null;throw e});return gisLoading}
 async function api(path,opts={}){let r=await fetch('https://www.googleapis.com/'+path,{...opts,headers:{Authorization:'Bearer '+token,...opts.headers}});if(!r.ok){if(r.status===401){token='';status('再接続してください')}throw Error('Google API '+r.status)}return r.status===204?null:r.json()}
@@ -19,12 +25,13 @@ async function connectCloud(){if(welcomeConnecting||busy)return;stopAuto();welco
 let autoReady=false;
 function validSnapshot(d){
  return !!d && ['records','body','photos','templates'].every(k=>Array.isArray(d[k])) && !!d.goals &&
+ d.photos.every(p=>p&&typeof p.src==='string') && d.body.every(p=>p&&typeof p==='object') &&
  d.records.every(r=>r && typeof r.date==='string' && [1,2,3].includes(r.type) && (r.type!==1||Array.isArray(r.sets)));
 }
 function overview(d){
  if(!d)return '保存なし';
  const latest=d.records.reduce((s,r)=>r.date>s?r.date:s,'');
- return d.records.length+'件（最新 '+(latest||'なし')+'）・写真'+d.photos.length+'枚';
+ return d.records.length+'件（最新 '+(latest||'なし')+'）・写真'+(d.photos.length+Number(!!d.startPhoto)+Number(!!d.idealPhoto))+'枚';
 }
 function combine(local,cloud){
  if(!validSnapshot(local)||!validSnapshot(cloud))throw Error('データ形式が不正です。同期を停止しました');
@@ -32,11 +39,20 @@ function combine(local,cloud){
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
  for(const k of ['records','photos','body','templates']){
    const key=r=>r?.id?'id:'+r.id:'data:'+JSON.stringify(r);
-   const seen=new Map(local[k].map(r=>[key(r),r]));
+   const seen=new Map(),copies=new Map();
+   for(const item of local[k]){
+     const id=key(item);
+     seen.set(id,item);
+     copies.set(id,(copies.get(id)||0)+1);
+   }
    merged[k]=local[k].slice();
    for(const r of cloud[k]){
      const id=key(r);
-     if(!seen.has(id)){merged[k].push(r);seen.set(id,r)}
+     if(!r?.id){
+       // Unkeyed measurements and photos can legitimately occur more than once.
+       const n=copies.get(id)||0;
+       if(n>0)copies.set(id,n-1);else merged[k].push(r);
+     }else if(!seen.has(id)){merged[k].push(r);seen.set(id,r)}
      else if(!same(seen.get(id),r))conflicts.add(k==='records'?'同じ運動記録':'同じ項目');
    }
  }
@@ -85,9 +101,9 @@ async function attachCloud(){
  owner=about.user.permissionId;
  remote=await locateSnapshot();
  const cloud=remote?await api('drive/v3/files/'+remote.id+'?alt=media'):null;
- if(cloud&&!validSnapshot(cloud))throw Error('Driveのデータ形式を確認してください');
+ if(remote&&!validSnapshot(cloud))throw Error('Driveのデータ形式を確認してください');
  finishWelcome();
- if(tab===5)settings();
+ 
  const msg='接続済み・同期前　端末 '+overview(db)+' ／ Drive '+overview(cloud);
  status(msg);
  if(tab!==5)alert(msg+'\n設定の「今すぐ同期」で内容を確認してください。');
@@ -100,7 +116,7 @@ function queueCloud(){
 async function syncCloud(auto=false){
  if(!token){status('Googleに接続してください');return}
  if(busy||welcomeConnecting||(auto&&!autoReady))return;
- busy=true;clearTimeout(cloudSyncTimer);
+ busy=true;clearTimeout(cloudSyncTimer);status('同期内容を確認中…');
  const session=token;
  try{
   await pendingLocal;
@@ -116,8 +132,8 @@ async function syncCloud(auto=false){
   if(!auto&&!unchanged&&original!==incoming){
     const msg='端末 '+overview(db)+'\nDrive '+overview(cloud)+'\n同期後 '+overview(result)+'\n\n両方の記録・写真・設定をまとめてこの端末とDriveに保存します。片方で削除した記録も戻る場合があります。続けますか？';
     if(!confirm(msg)){stopAuto();status('同期を中止しました。変更はありません');return}
-    await checkpoint(original,incoming);
-  }
+    }
+  if(!unchanged&&(snap!==incoming||snap!==original))await checkpoint(original,incoming);
   const current=await locateSnapshot();
   if(current?.id!==file?.id||current?.version!==file?.version)throw Error('同期中にDriveが更新されました。再確認してください');
   if(session!==token||JSON.stringify(db)!==original)throw Error('同期中に端末が変更されました。再確認してください');
@@ -125,17 +141,21 @@ async function syncCloud(auto=false){
   if(!remote){
     if(!folder)folder=(await createFile('トレログ','application/vnd.google-apps.folder')).id;
     if(session!==token) return;
-    const body=new FormData();
-    body.append('metadata',new Blob([JSON.stringify({name:'trelog.json',parents:[folder]})],{type:'application/json'}));
-    body.append('file',new Blob([snap],{type:'application/json'}));
-    remote=await api('upload/drive/v3/files?uploadType=multipart&fields=id,version',{method:'POST',body});
+    // Drive multipart uploads use multipart/related with metadata first, then the file.
+    const boundary='trelog-'+crypto.randomUUID();
+    const part='--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n';
+    const meta=JSON.stringify({name:'trelog.json',parents:[folder],mimeType:'application/json'});
+    const body=new Blob([part,meta,'\r\n',part,snap,'\r\n--'+boundary+'--\r\n']);
+    remote=await api('upload/drive/v3/files?uploadType=multipart&fields=id,version',{
+      method:'POST',headers:{'Content-Type':'multipart/related; boundary='+boundary},body
+    });
   }else if(snap!==incoming){
     remote=await api('upload/drive/v3/files/'+file.id+'?uploadType=media&fields=id,version',{method:'PATCH',headers:{'Content-Type':'application/json'},body:snap});
   }
   if(session!==token)return;
   if(JSON.stringify(db)!==original)throw Error('新しい端末記録が未同期です。「今すぐ同期」で再確認してください');
   if(snap!==original){
-    db=result;persistLocal();await pendingLocal;render();
+    await installSnapshot(result);render();
   }
   baseline=snap;autoReady=true;dirty=JSON.stringify(db)!==snap;
   status('同期済み '+new Date().toLocaleTimeString()+'　'+overview(result));
@@ -144,5 +164,5 @@ async function syncCloud(auto=false){
  finally{busy=false}
 }
 function disconnectCloud(){
- stopAuto();if(busy||welcomeConnecting){alert('処理が終わってから切断してください');return}if(token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(token,()=>{});token='';remote=null;folder=null;owner='';status('切断しました（端末データは維持）')
+ if(busy||welcomeConnecting){alert('処理が終わってから切断してください');return}stopAuto();if(token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(token,()=>{});token='';remote=null;folder=null;owner='';status('切断しました（端末データは維持）')
 }

@@ -124,8 +124,52 @@ header{padding-bottom:0}
 #heatDialog strong{color:#ff942f}
 .heatTarget{scroll-margin-top:12px;border-color:#ff8426}
 @media(max-width:350px){#weeklyHeat{padding:8px}.heatTitle{flex-wrap:wrap}.heatRow small{min-width:0}}
+
+.policyLinks{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;line-height:2.4}
+.policyLinks a,#policyReader a{color:#ffab69;text-underline-offset:3px}
+#welcome section p{font-size:14px;margin:8px 0 0}
+#policyReader{box-sizing:border-box;width:min(92vw,710px);height:85dvh;color:#eee;background:#171719;border:1px solid #555;border-radius:16px;padding:0;overscroll-behavior:contain}
+#policyReader::backdrop{background:#000c}
+#policyReader .policyBar{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;padding:10px 16px;background:#202023;color:#ff953e;border-bottom:1px solid #444}
+#policyReader .policyBar button{padding:7px 14px;font-size:14px}
+#policyText{padding:16px;font-size:15px;line-height:1.8;overflow-wrap:anywhere}
+#policyText h1{font-size:21px;margin:0}
+#policyText h2{font-size:18px}
+#policyText time{font-size:12px;color:#bbb}
+#policyText section{background:none;border:none;border-radius:0;border-top:1px solid #444;padding:12px 0;margin:10px 0}
+#policyText ul,#policyText ol{padding-left:1.35em}
+#policyText li+li{margin-top:12px}
 </style><header>◆ トレログ <small>TRAINING LOG</small></header><main id="main"></main><div class="tabBar" id="tabBar">
 <button type="button" id="tabLeft" hidden aria-label="タブを左にスクロール" aria-controls="nav">〈</button>
 <nav id="nav"></nav>
 <button type="button" id="tabRight" hidden aria-label="タブを右にスクロール" aria-controls="nav">〉</button>
-</div><dialog id="welcome" aria-labelledby="welcomeTitle" oncancel="event.preventDefault()"><h2 id="welcomeTitle">◆ トレログ</h2><p class="intro">理想のカラダへ。<br>日々の記録を、いつでもどこでも。</p><section><b>クラウド保存</b><br><small>自分のGoogle Driveに記録や写真を保存</small><hr><b>複数端末で同期</b><br><small>スマホ・PCで同じ記録を共有</small><hr><b>プライバシー保護</b><br><small>アプリが作成したファイルに限定してアクセス</small></section><button id="welcomeConnect" onclick="connectCloud()">Googleで始める</button><button id="welcomeSkip" onclick="finishWelcome()">連携せずに始める</button><small id="welcomeStatus" role="status" aria-live="polite">あとから設定画面でも連携できます。</small></dialog><dialog class="exerciseImageDialog" id="exerciseImageDialog" aria-labelledby="exerciseImageTitle" onclick="if(event.target===this)this.close()" onclose="document.getElementById('exerciseImageFull').removeAttribute('src')"><div class="exerciseImageHead"><h3 id="exerciseImageTitle"></h3><button type="button" aria-label="閉じる" onclick="this.closest('dialog').close()">×</button></div><img id="exerciseImageFull" alt=""></dialog><script src="cloud.js?v=1.0.16"></script><script src="app.js?v=1.0.16"></script></html>
+</div><dialog id="welcome" aria-labelledby="welcomeTitle" oncancel="event.preventDefault()"><h2 id="welcomeTitle">◆ トレログ</h2><p class="intro">理想のカラダへ。<br>日々の記録を、いつでもどこでも。</p><section><b>Google Driveで引き継ぎ</b><p>接続すると、あなたのDriveにあるトレログの記録を読み取ります。</p><p>設定の「今すぐ同期」で運動記録・体型写真・目標などをまとめます。同期後は接続中の変更を自動保存します。</p></section><div class="policyLinks"><a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="terms.html" target="_blank" rel="noopener">利用規約</a></div><button id="welcomeConnect" onclick="connectCloud()">Googleで始める</button><button id="welcomeSkip" onclick="finishWelcome()">連携せずに始める</button><small id="welcomeStatus" role="status" aria-live="polite">あとから設定画面でも連携できます。</small></dialog><dialog class="exerciseImageDialog" id="exerciseImageDialog" aria-labelledby="exerciseImageTitle" onclick="if(event.target===this)this.close()" onclose="document.getElementById('exerciseImageFull').removeAttribute('src')"><div class="exerciseImageHead"><h3 id="exerciseImageTitle"></h3><button type="button" aria-label="閉じる" onclick="this.closest('dialog').close()">×</button></div><img id="exerciseImageFull" alt=""></dialog><dialog id="policyReader" aria-label="トレログのご利用について"><div class="policyBar"><b>◆ トレログ</b><button type="button" autofocus onclick="this.closest('dialog').close()">閉じる</button></div><div id="policyText"></div></dialog>
+<script>
+document.addEventListener('click',async event=>{
+ const link=event.target.closest('.policyLinks a,#policyText a');
+ if(!link||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+ const path=link.getAttribute('href');
+ if(!['privacy.html','terms.html'].includes(path))return;
+ const dialog=document.getElementById('policyReader'),content=document.getElementById('policyText');
+ if(!dialog.showModal)return;
+ event.preventDefault();
+ content.textContent='読み込み中…';
+ if(!dialog.open)dialog.showModal();
+ dialog.scrollTop=0;
+ try{
+  const response=await fetch(path);
+  if(!response.ok)throw Error();
+  const article=new DOMParser().parseFromString(await response.text(),'text/html').querySelector('article');
+  if(!article)throw Error();
+  for(const a of article.querySelectorAll('a')){
+   if(a.href.startsWith('https://')&&new URL(a.href).origin!==location.origin){
+    a.target='_blank';a.rel='noopener';
+    if(window.TorelogAndroid)a.after('（'+a.href+'）');
+   }
+  }
+  content.replaceChildren(article);
+ }catch{
+  content.textContent='読み込めませんでした。通信環境を確認するか、ブラウザで次のページを開いてください。 '+link.href;
+ }
+});
+</script><script src="cloud.js?v=1.0.16"></script><script src="app.js?v=1.0.16"></script></html>

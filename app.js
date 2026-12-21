@@ -339,7 +339,7 @@ function download(name,data,type){let a=document.createElement('a');a.href=URL.c
   if(!confirm('現在 '+overview(db)+'\n復元元 '+overview(x)+'\nこの端末のデータを退避し、選択した内容に置き換えます。Driveには送信しません。'))return;
   await checkpoint(original,'');
   if(token||busy||welcomeConnecting||JSON.stringify(db)!==original)throw Error('状態が変わりました。やり直してください');
-  stopAuto();db=x;persistLocal();await pendingLocal;render();
+  stopAuto();await installSnapshot(x);render();
   alert('端末に復元しました。'+overview(x));
  }catch(e){alert('復元を完了できませんでした。'+e.message)}
  finally{el.value=''}

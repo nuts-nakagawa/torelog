@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ja"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101011"><title>プライバシーポリシー｜トレログ</title>
+<meta name="description" content="トレログが扱う運動記録・写真・位置情報・Google Driveのデータと、保存先、利用目的、削除方法について説明します。"><link rel="canonical" href="https://nuts-nakagawa.github.io/torelog/privacy.html">
+<link rel="icon" href="icon.svg"><link rel="stylesheet" href="site.css">
+</head><body>
+<header class="mast"><div class="wrap"><a class="brand" href="about.html" aria-label="トレログの紹介"><svg aria-hidden="true" viewBox="0 0 36 32" fill="currentColor"><g transform="rotate(-30 18 16)"><rect x="0" y="14" width="36" height="4" rx="2"/><rect x="3" y="9" width="4" height="14" rx="2"/><rect x="8" y="5" width="5" height="22" rx="2"/><rect x="23" y="5" width="5" height="22" rx="2"/><rect x="29" y="9" width="4" height="14" rx="2"/></g></svg>トレログ</a><a class="btn" href="./">アプリを開く<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div></header>
+<main class="article">
+<a class="kicker" href="about.html">トレログについて</a><article><h1>プライバシーポリシー</h1><time datetime="2026-12-21">制定・施行　2026年12月21日</time>
+<p class="intro">トレログは、運動や体の変化を記録するためのアプリです。記録はまず端末に保存します。Google連携は任意です。同期すると、選択したGoogleアカウントのDriveにも、体型写真を含む記録が保存されます。</p>
+<section>
+<h2>端末で扱う情報と目的</h2>
+<ul>
+ <li><strong>運動記録と設定</strong>　日付、場所、部位、種目、重量、回数、運動時間、距離、速度、心拍数、メモ、目標や入力の初期値などを、履歴の表示、入力候補、達成度やグラフの計算に使います。</li>
+ <li><strong>身体記録と写真</strong>　入力した体重・体脂肪率と、利用者が選んで登録したスタート・現在・理想の写真を、時系列の表示と比較に使います。登録は任意です。</li>
+ <li><strong>位置情報</strong>　有酸素運動でGPS測定を選び、端末で許可したときに限り、測定中の位置を距離や速度の計算に使います。トレログは緯度・経度の履歴を記録ファイルに保存せず、Google Driveにも送りません。記録した距離や速度などの数値は同期対象です。</li>
+ <li><strong>通知</strong>　Android試験版は最終運動日と通知設定を端末で管理し、希望した場合に運動を促す通知を表示します。通知設定は端末ごとに管理します。</li>
+</ul>
+<p>ブラウザやアプリの保存領域（IndexedDB、ローカルストレージなど）に記録や表示設定を保存します。表示に必要なプログラムや画像は端末にキャッシュします。ブラウザ版とAndroid試験版の保存領域は別です。</p>
+</section>
+<section id="drive">
+<h2>GoogleアカウントとDriveの利用</h2>
+<h3>接続したとき</h3>
+<p>利用者が許可すると、トレログはGoogleから一時的なアクセストークンを取得し、接続先のDriveのユーザー識別子、アプリ用フォルダとファイルの名前・ID・版情報、保存済みの記録を読み取ります。端末とDriveの内容の比較、重複や変更の確認、記録の同期に使います。Googleのパスワードはトレログでは取得しません。</p>
+<p>求める権限は <code>https://www.googleapis.com/auth/drive.file</code> です。トレログが作成したファイルや、利用者がこのアプリにアクセスを許可したファイルを扱う権限です。トレログは同期に必要な「トレログ」フォルダと「trelog.json」を検索し、読み取り、作成、更新します。</p>
+<h3>同期したとき</h3>
+<p>接続だけでは端末やDriveの記録を書き換えません。「今すぐ同期」を実行すると、端末とDriveの記録を比較します。差がある初回同期では確認画面を表示します。同期後は接続中に保存した変更が自動でDriveにも反映されます。体型写真、身体記録、運動記録、目標などがひとつのファイルに入ります。写真だけを同期から外す設定はありません。</p>
+<p>通信は端末とGoogleの間で行います。運営者が管理する別のサーバーにこれらの記録を収集しません。運営者はGoogleから取得したデータを販売せず、広告配信やAIモデルの学習には使いません。利用者が選んだ同期機能の提供に必要なGoogleとの通信を除き、第三者への提供は行いません。Google APIから取得する情報の利用と他のアプリへの転送は、利用制限を含む<a href="https://developers.google.com/terms/api-services-user-data-policy">Google API サービスのユーザーデータに関するポリシー</a>に従います。</p>
+</section>
+<section>
+<h2>外部サービスと通信</h2>
+<p>サイトはGitHub Pagesで配信します。GitHubはセキュリティのため、閲覧者のIPアドレスを記録します。詳細は<a href="https://docs.github.com/ja/site-policy/privacy-policies/github-general-privacy-statement">GitHubのプライバシー声明</a>をご覧ください。</p>
+<p>初回画面の表示時にはGoogleの認証用プログラムを読み込むため、連携前にもGoogleへの通信が発生することがあります。Googleの認証やDriveを利用する際の情報の扱いは、<a href="https://policies.google.com/privacy?hl=ja">Googleのプライバシーポリシー</a>もご確認ください。トレログ独自の広告やアクセス解析用のトラッカーは設置していません。</p>
+</section>
+<section id="delete">
+<h2>保存期間・連携解除・削除</h2>
+<p>記録に一律の自動削除期限はありません。端末とDriveにそれぞれ保存した内容は、削除や上書き、端末やサービス側のデータ消去まで残ります。同期やJSON復元の際に保存した退避データは、次の退避時に置き換わります。</p>
+<ol>
+ <li><strong>同期を止める</strong>　使用中の各端末で設定の「Google Drive 同期」から「切断」を選びます。Google側の許可も取り消す場合は、<a href="https://myaccount.google.com/connections">Googleアカウントの接続管理</a>からトレログの接続を削除してください。切断だけでは保存済みの記録は消えません。</li>
+ <li><strong>端末から削除する</strong>　個別の運動記録は実績欄で削除できます。退避分を含めすべて消すには、ブラウザの該当サイトのデータ、またはAndroid設定からトレログのアプリデータを消去します。ブラウザでは同じドメインのほかのデータも消えることがあります。</li>
+ <li><strong>Driveから削除する</strong>　本人のGoogle Driveで「トレログ」フォルダ内の「trelog.json」を削除し、必要に応じてゴミ箱からも削除します。別端末に記録が残っていると、次の同期で戻る場合があります。</li>
+ <li><strong>出力ファイルを削除する</strong>　JSONやCSVは利用者が選んだ保存先で管理・削除してください。JSONには登録した体型写真も含まれます。ファイルやDriveのフォルダを他人と共有する際はご注意ください。</li>
+</ol>
+</section>
+<section><h2>変更のお知らせ</h2><p>この方針を変更する場合は、このページに変更内容と適用日を掲載します。新しい目的での利用に同意が必要な場合は、利用を始める前に確認します。</p></section>
+
+<section><h2>お問い合わせ</h2><p>お問い合わせは、Googleの認証画面に表示されるトレログのユーザーサポート連絡先へお願いします。体型写真やバックアップファイルは送らないでください。</p></section></article><a class="btn" href="./">アプリを開く<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+</main>
+<footer><div class="wrap foot"><a class="brand" href="about.html" aria-label="トレログの紹介"><svg aria-hidden="true" viewBox="0 0 36 32" fill="currentColor"><g transform="rotate(-30 18 16)"><rect x="0" y="14" width="36" height="4" rx="2"/><rect x="3" y="9" width="4" height="14" rx="2"/><rect x="8" y="5" width="5" height="22" rx="2"/><rect x="23" y="5" width="5" height="22" rx="2"/><rect x="29" y="9" width="4" height="14" rx="2"/></g></svg>トレログ</a><nav aria-label="サイト案内"><a href="about.html">トレログについて</a><a href="privacy.html" aria-current="page">プライバシーポリシー</a><a href="terms.html">利用規約</a></nav></div></footer>
+</body></html>

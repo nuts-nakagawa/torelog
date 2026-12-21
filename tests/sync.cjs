@@ -5,7 +5,7 @@ const old={records:[{date:'2026-12-18',type:1,id:'a',sets:[]}],photos:[],templat
 let cloud=structuredClone(old),db=structuredClone(old);
 const current={...old,records:[...old.records,{date:'2026-12-21',id:'b',type:1,sets:[{w:11,n:90}]}],volumeGoals:{胸:3000}};
 const restoreSrc=fs.readFileSync('app.js','utf8').split('async function restore(el)')[1].split('boot();if(')[0];
-eval(fs.readFileSync('cloud.js','utf8')+'\nasync function restore(el)'+restoreSrc+`
+eval(fs.readFileSync('cloud.js','utf8')+'\nasync function restore(el)'+restoreSrc+String.raw`
 (async()=>{
 let backup=null;store={transaction(){const t={objectStore:()=>({put(v){backup=v;queueMicrotask(()=>t.oncomplete())}})};return t}};
 token='test';finishWelcome=()=>{};persistLocal=()=>{};
@@ -19,9 +19,49 @@ assert.deepEqual(JSON.parse(backup.local),old);
 cloud.records.push({date:'2026-12-21',type:2,id:'c'});await syncCloud(true);assert(!autoReady);assert.equal(writes,1);
 db.records.push({date:'2026-12-21',type:3,id:'d'});await syncCloud();assert.equal(db.records.length,4);assert.deepEqual(db,cloud);
 cloud.records[0].name='conflict';await syncCloud();assert(!autoReady);assert(!db.records[0].name);assert.equal(writes,2);
+const beforeConflict=structuredClone(db),beforeRemote=structuredClone(cloud);
+db={records:[],body:[],goals:{},templates:[],photos:[]};cloud=structuredClone(current);
+await attachCloud();assert.equal(db.records.length,0);
+await syncCloud();assert.deepEqual(db,current);assert.equal(writes,2);
+db=beforeConflict;cloud=beforeRemote;stopAuto();
 let input={files:[{text:async()=>JSON.stringify(current)}]};await restore(input);assert.equal(db.records.length,4);
 disconnectCloud();await restore(input);assert.deepEqual(db,current);assert.equal(writes,2);
 assert.equal(JSON.parse(backup.local).records.length,4);
+// Overlap with photos and body entries. An exact duplicate should count only once per device.
+const picture={date:'2026-12-20',src:'data:image/jpeg;base64,AAAA'};
+const second={date:'2026-12-21',src:'data:image/jpeg;base64,BBBB'};
+let source={...current,startPhoto:picture,photos:[picture],body:[{weight:65}]};
+let other={...old,idealPhoto:second,photos:[picture,second],body:[{weight:65},{weight:65}]};
+const union=combine(source,other);
+assert.deepEqual(union.photos,[picture,second]);assert.deepEqual(union.startPhoto,picture);
+assert.deepEqual(union.idealPhoto,second);assert.equal(union.body.length,2);
+assert.deepEqual(combine(union,other),union);
+assert.throws(()=>combine(source,{...other,startPhoto:second}),/比較写真/);
+assert.throws(()=>combine(source,{...other,volumeGoals:{胸:999}}),/目標/);
+assert.throws(()=>combine(source,{...other,records:null}),/データ形式/);
+let calls=0;token='new';autoReady=false;
+locateSnapshot=async()=>({id:'x',version:String(++calls)});
+cloud=structuredClone(old);await syncCloud();assert.equal(writes,2);assert.match(lastSyncMessage,/同期中にDrive/);
+const state=JSON.stringify(db);
+locateSnapshot=async()=>({id:'x',version:'1'});
+const checkpointFn=checkpoint;
+checkpoint=async()=>{throw Error('退避失敗')};
+await syncCloud();assert.equal(JSON.stringify(db),state);assert.equal(writes,2);assert(!autoReady);
+checkpoint=checkpointFn;
+let posted;cloud=null;folder=null;
+locateSnapshot=async()=>null;
+createFile=async()=>({id:'folder'});
+api=async(path,o)=>{posted=o;return {id:'fresh',version:'1'}};
+await syncCloud();
+assert.equal(posted.method,'POST');
+const header=posted.headers['Content-Type'];
+assert(header.startsWith('multipart/related; boundary='));
+const pieces=(await posted.body.text()).split('--'+header.split('boundary=')[1]);
+assert.equal(pieces.length,4);
+assert.equal(JSON.parse(pieces[1].split('\r\n\r\n')[1]).name,'trelog.json');
+assert.deepEqual(JSON.parse(pieces[2].split('\r\n\r\n')[1]),db);
+assert(autoReady);
+console.log('PASS photos, body, duplicate sync, rejected conflicts, stale versions, failed backup, new multipart upload');
 console.log('PASS attach, cancel, PWA upload, APK import, remote change, merge, conflict, offline restore, backup');
 })().catch(e=>{console.error(e);process.exitCode=1})
 `)
