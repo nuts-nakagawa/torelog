@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' version '8.10.1' }
+android {
+    namespace 'jp.torelog.app'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'jp.torelog.app'
+        minSdk 26
+        targetSdk 36
+        versionCode 20001
+        versionName '2.0.0-preview.1'
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    implementation 'androidx.webkit:webkit:1.13.0'
+    implementation 'com.google.android.gms:play-services-auth:21.3.0'
+    testImplementation 'junit:junit:4.13.2'
+}
