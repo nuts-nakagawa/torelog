@@ -10,7 +10,7 @@ label{margin-top:12px;margin-bottom:5px}input,select,textarea{min-width:0;min-he
 .tabBar>button:disabled{color:#666;cursor:default}
 nav::-webkit-scrollbar{display:none}nav button{position:relative;flex:0 0 108px;max-width:none;min-height:70px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:transparent;border:0;border-radius:0;padding:10px 8px 13px;color:#999;font-size:13px;white-space:nowrap}nav button svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}nav button.active{color:#ff8426;font-weight:600}nav button.active::after{content:'';position:absolute;bottom:0;left:10px;right:10px;height:3px;border-radius:3px 3px 0 0;background:#ff8426}nav button:focus-visible{outline:2px solid #ff8426;outline-offset:-3px}
 #welcome{width:min(92vw,400px);max-height:92dvh;overflow:auto;background:#191919;color:#eee;border:1px solid #444;border-radius:20px;padding:24px}#welcome::backdrop{background:#111}#welcome h2{text-align:center;color:#ff8426;font-size:28px}#welcome .intro{text-align:center;color:#bbb}#welcome section{line-height:1.6}#welcome button{width:100%;margin-top:12px}#welcomeConnect{background:#fff;color:#222;font-weight:bold}#welcomeSkip{background:transparent;color:#bbb;border:0}#welcomeStatus{display:block;overflow-wrap:anywhere;margin-top:12px}#welcome button:disabled{opacity:.5}
-/* Ver.1.0.17 · independent entry fields, record tables and stacked volume history */
+/* Ver.1.0.18 · independent entry fields, record tables and stacked volume history */
 .sectionTitle{border-left:3px solid #ff8426;padding-left:9px;line-height:1.35}
 .volumeSection{padding:14px 12px;overflow:hidden}
 .volumeSwitch{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#555;margin:12px 0;border:1px solid #555;border-radius:9px;overflow:hidden}
@@ -67,7 +67,7 @@ nav::-webkit-scrollbar{display:none}nav button{position:relative;flex:0 0 108px;
 .day.chosen{background:#ff8426;color:#171717;font-weight:600}
 .day.chosen .dot{background:#fff}
 
-/* Ver.1.0.17: distinguish training entry and history sections */
+/* Ver.1.0.18: distinguish training entry and history sections */
 .trainingEntryTitle{border-left:4px solid #ff8426;padding-left:10px;margin-top:4px;margin-bottom:14px;color:#ffad72}
 .trainingEntry{border-color:#554131;margin-bottom:0}
 .trainingActual{margin-top:34px;padding:15px;background:#1b242a;border:1px solid #506775;border-radius:14px}
@@ -139,7 +139,67 @@ header{padding-bottom:0}
 #policyText section{background:none;border:none;border-radius:0;border-top:1px solid #444;padding:12px 0;margin:10px 0}
 #policyText ul,#policyText ol{padding-left:1.35em}
 #policyText li+li{margin-top:12px}
-</style><header>◆ トレログ <small>TRAINING LOG</small></header><main id="main"></main><div class="tabBar" id="tabBar">
+/* Android preview WebView only. Leave browser and installed PWA spacing alone. */
+html.androidShell{
+ --barTop:56px;
+ --barBottom:52px;
+ --barLeft:0px;
+ --barRight:0px;
+ scroll-padding-top:var(--barTop);
+ scroll-padding-bottom:calc(72px + var(--barBottom));
+ background:#141414;
+}
+@media (min-aspect-ratio:4/3){
+ html.androidShell{--barTop:32px;--barBottom:32px;--barLeft:52px;--barRight:52px}
+}
+html.androidShell .barProbe{
+ position:fixed;visibility:hidden;pointer-events:none;top:0;left:0;
+ box-sizing:content-box;width:0;height:0;
+ padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+}
+html.androidShell.withInsets{
+ --barTop:env(safe-area-inset-top,0px);
+ --barBottom:env(safe-area-inset-bottom,0px);
+ --barLeft:env(safe-area-inset-left,0px);
+ --barRight:env(safe-area-inset-right,0px);
+}
+html.androidShell body{
+ padding:var(--barTop) var(--barRight) 0 var(--barLeft);
+ min-height:100vh;min-height:100dvh;
+ display:flex;flex-direction:column;
+}
+html.androidShell body::before{
+ content:"";position:fixed;top:0;left:0;right:0;height:var(--barTop);
+ background:#141414;pointer-events:none;z-index:11;
+}
+html.androidShell :is(header,main,.tabBar){
+ width:100%;margin:0 auto;flex:none;
+}
+html.androidShell main{flex:1 0 auto;min-height:0}
+html.androidShell .tabBar{padding-bottom:var(--barBottom)}
+html.androidShell dialog:is(#welcome,#heatDialog,#policyReader,.exerciseImageDialog,.cropDialog){
+ position:fixed;inset:var(--barTop) var(--barRight) var(--barBottom) var(--barLeft);
+ margin:auto;overflow:auto;
+ max-width:calc(100% - var(--barLeft) - var(--barRight) - 20px);
+ max-height:calc(100% - var(--barTop) - var(--barBottom) - 20px);
+}
+</style><body><script>
+// The APK injects its bridge at document start. Request edge insets only there.
+if(window.TorelogAndroid){
+ const root=document.documentElement;
+ root.classList.add('androidShell');
+ document.querySelector('meta[name="viewport"]').content='width=device-width,initial-scale=1,viewport-fit=cover';
+ const probe=document.createElement('div');
+ probe.className='barProbe';
+ probe.setAttribute('aria-hidden','true');
+ document.body.append(probe);
+ // Some WebViews expose all four insets as zero. Keep the CSS fallback in that case.
+ const measureBars=()=>root.classList.toggle('withInsets',probe.offsetHeight+probe.offsetWidth>0);
+ measureBars();
+ new ResizeObserver(measureBars).observe(probe,{box:'border-box'});
+ window.addEventListener('resize',measureBars,{passive:true});
+}
+</script><header>◆ トレログ <small>TRAINING LOG</small></header><main id="main"></main><div class="tabBar" id="tabBar">
 <button type="button" id="tabLeft" hidden aria-label="タブを左にスクロール" aria-controls="nav">〈</button>
 <nav id="nav"></nav>
 <button type="button" id="tabRight" hidden aria-label="タブを右にスクロール" aria-controls="nav">〉</button>
@@ -172,4 +232,4 @@ document.addEventListener('click',async event=>{
   content.textContent='読み込めませんでした。通信環境を確認するか、ブラウザで次のページを開いてください。 '+link.href;
  }
 });
-</script><script src="cloud.js?v=1.0.17"></script><script src="app.js?v=1.0.17"></script></html>
+</script><script src="cloud.js?v=1.0.18"></script><script src="app.js?v=1.0.18"></script></body></html>
