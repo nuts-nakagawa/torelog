@@ -10,18 +10,136 @@ async function installSnapshot(next){
  try{persistLocal();await pendingLocal}
  catch(e){if(db===next)db=previous;throw Error('端末に保存できません。空き容量を確認してください。')}
 }
-async function boot(){try{store=await openStore();let x=await readLocal();if(x)db=JSON.parse(x);else {persistLocal();await pendingLocal;} }catch(e){alert('端末データベースを開けません。保存できない可能性があります。')}render();showWelcome()} 
-function cloudPanel(){return `<section><h3>Google Drive 同期</h3><small id="cloudStatus" role="status" style="display:block;margin:8px 0 14px">${esc(lastSyncMessage)}</small><button onclick="connectCloud()">Googleに接続</button> <button onclick="syncCloud()">今すぐ同期</button> <button onclick="disconnectCloud()">切断</button><p>接続後に「今すぐ同期」を押してください。端末とDriveの記録や体型写真をまとめます。同期後は接続中の変更を自動保存します。</p><div class="policyLinks"><a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="terms.html" target="_blank" rel="noopener">利用規約</a></div></section>`}
+async function boot(){try{store=await openStore();let x=await readLocal();if(x)db=JSON.parse(x);else {persistLocal();await pendingLocal;} }catch(e){alert('端末データベースを開けません。保存できない可能性があります。');render();showWelcome();return}render();showWelcome();await restoreTabGrant()} 
+function cloudPanel(){return `<section><h3>Google Drive 同期</h3><small id="cloudStatus" role="status" style="display:block;margin:8px 0 14px">${esc(lastSyncMessage)}</small><button onclick="connectCloud()">Googleに接続</button> <button onclick="syncCloud()">今すぐ同期</button> <button onclick="disconnectCloud()">切断</button><p>接続後に「今すぐ同期」を押してください。端末とDriveの記録や体型写真をまとめます。同期後は接続中の変更を自動保存します。</p><p><small>ブラウザ版では、同じタブでの更新時に接続を復元します（認証から最長1時間）。期限が切れたら「Googleに接続」を押してください。</small></p><div class="policyLinks"><a href="privacy.html" target="_blank" rel="noopener">プライバシーポリシー</a><a href="terms.html" target="_blank" rel="noopener">利用規約</a></div></section>`}
 let gisLoading;
 function loadGIS(){if(gisLoading)return gisLoading;gisLoading=new Promise((resolve,reject)=>{if(window.google?.accounts?.oauth2)return resolve();let s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=resolve;s.onerror=reject;document.head.append(s)}).catch(e=>{gisLoading=null;throw e});return gisLoading}
-async function api(path,opts={}){let r=await fetch('https://www.googleapis.com/'+path,{...opts,headers:{Authorization:'Bearer '+token,...opts.headers}});if(!r.ok){if(r.status===401){token='';status('再接続してください')}throw Error('Google API '+r.status)}return r.status===204?null:r.json()}
+// PWA only. Keep the short-lived grant out of localStorage, training data and exports.
+// The tab has the ciphertext. IndexedDB has a non-exportable key, never the grant.
+const tabGrant='trelog.drive.tab.v1',syncMarker=tabGrant+'.synced';
+const expiredMessage='Googleの接続期限が切れました。「Googleに接続」で再接続してください。端末の記録は残っています。';
+let expiresAt=0,expiryTimer,waitingOnline=false,grantId='';
+function clearTabGrant(){
+ clearTimeout(expiryTimer);expiresAt=0;waitingOnline=false;grantId='';
+ try{sessionStorage.removeItem(tabGrant);sessionStorage.removeItem(syncMarker)}catch{}
+}
+function forgetCloud(){
+ stopAuto();clearTabGrant();token='';owner='';remote=null;folder=null;
+}
+function checkExpiry(){
+ if(!expiresAt||Date.now()<expiresAt)return false;
+ forgetCloud();status(expiredMessage);return true;
+}
+function setExpiry(deadline){
+ clearTimeout(expiryTimer);expiresAt=deadline;
+ if(!checkExpiry())expiryTimer=setTimeout(checkExpiry,Math.max(0,deadline-Date.now()));
+}
+async function tabKey(create){
+ const candidate=create?await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']):null;
+ return new Promise((resolve,reject)=>{
+  const t=store.transaction('data',create?'readwrite':'readonly'),s=t.objectStore('data');
+  const r=s.get(tabGrant+'.key');
+  let key;
+  r.onsuccess=()=>{
+   key=r.result;
+   if(!key&&candidate){key=candidate;s.put(key,tabGrant+'.key')}
+  };
+  t.oncomplete=()=>key?resolve(key):reject(Error('key unavailable'));
+  t.onabort=t.onerror=()=>reject(Error('key unavailable'));
+ });
+}
+function sealOptions(iv){
+ return {name:'AES-GCM',iv,additionalData:new TextEncoder().encode(tabGrant+'|'+config())};
+}
+async function saveTabGrant(){
+ if(window.TorelogAndroid||!expiresAt||!token||!owner)return;
+ const access=token,deadline=expiresAt;
+ try{
+  const key=await tabKey(true),iv=crypto.getRandomValues(new Uint8Array(12)),id=crypto.randomUUID();
+  const plain=new TextEncoder().encode(JSON.stringify({access,owner,deadline,id}));
+  const data=await crypto.subtle.encrypt(sealOptions(iv),key,plain);
+  if(access!==token||deadline!==expiresAt||checkExpiry())return;
+  sessionStorage.setItem(tabGrant,JSON.stringify({iv:[...iv],data:[...new Uint8Array(data)]}));
+  grantId=id;
+ }catch{
+  if(access===token)status(lastSyncMessage+'　このブラウザでは更新後に再接続が必要です。');
+ }
+}
+async function restoreTabGrant(){
+ if(window.TorelogAndroid||busy||welcomeConnecting||token||!store)return;
+ let raw;
+ try{raw=sessionStorage.getItem(tabGrant)}catch{return}
+ if(!raw)return;
+ busy=true;waitingOnline=false;status('Googleの接続を確認中…');
+ try{
+  const {iv,data}=JSON.parse(raw);
+  const plain=await crypto.subtle.decrypt(sealOptions(new Uint8Array(iv)),await tabKey(false),new Uint8Array(data));
+  const saved=JSON.parse(new TextDecoder().decode(plain));
+  if(!saved.access||!saved.owner||!saved.id||!Number.isFinite(saved.deadline)||saved.deadline>Date.now()+3600000)throw Error();
+  setExpiry(saved.deadline);
+  if(!expiresAt)return;
+  grantId=saved.id;
+  const synced=sessionStorage.getItem(syncMarker)===grantId;
+  token=saved.access;
+  await attachCloud({owner:saved.owner,synced});
+ }catch(e){
+  if(token&&expiresAt>Date.now()&&e.network){
+   stopAuto();token='';remote=null;owner='';folder=null;waitingOnline=true;
+   status('通信できません。端末内に保存します。オンラインに戻ると接続を再確認します。');
+  }else{
+   forgetCloud();status(e.expired?expiredMessage:'Google接続を復元できません。「Googleに接続」で再接続してください。');
+  }
+ }finally{busy=false}
+}
+window.addEventListener?.('online',()=>{if(waitingOnline)restoreTabGrant()});
+window.addEventListener?.('pageshow',checkExpiry);
+document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)checkExpiry()});
 async function findFile(name,parent,mime){let q=`trashed = false and name = '${name}'`+(parent?` and '${parent}' in parents`:'')+(mime?` and mimeType = '${mime}'`:'');let x=await api('drive/v3/files?'+new URLSearchParams({q,fields:'files(id,name,version),nextPageToken',pageSize:'100'}));if(x.nextPageToken||x.files.length>1)throw Error('同名ファイルが複数あります');return x.files[0]}
 async function createFile(name,mime,parent){return api('drive/v3/files?fields=id,version',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,mimeType:mime,...(parent?{parents:[parent]}:{})})})}
 let welcomeConnecting=false;
 function showWelcome(){if(localStorage.getItem('trelog.welcome.v102'))return;const d=document.getElementById('welcome');d.showModal();loadGIS().catch(()=>status('Google認証を読み込めません。端末内保存で開始できます。'));}
 function finishWelcome(){localStorage.setItem('trelog.welcome.v102','1');const d=document.getElementById('welcome');if(d.open)d.close();}
 function welcomeBusy(value){welcomeConnecting=value;document.getElementById('welcomeConnect').disabled=value;document.getElementById('welcomeSkip').disabled=value;}
-async function connectCloud(){if(welcomeConnecting||busy)return;stopAuto();welcomeBusy(true);status('Google認証を開始しています…');try{let id=config();await loadGIS();google.accounts.oauth2.initTokenClient({client_id:id,scope:'https://www.googleapis.com/auth/drive.file',error_callback:e=>{welcomeBusy(false);status('認証を完了できませんでした：'+e.type)},callback:async r=>{try{if(r.error){status(r.error);return}token=r.access_token;await attachCloud();if(token&&baseline===JSON.stringify(db)){finishWelcome();}}catch(e){token='';status(e.message)}finally{welcomeBusy(false)}}}).requestAccessToken({prompt:'select_account'})}catch(e){welcomeBusy(false);status('Google接続失敗：'+e.message)}}
+async function connectCloud(){
+ if(welcomeConnecting||busy)return;
+ forgetCloud();welcomeBusy(true);status('Google認証を開始しています…');
+ try{
+  await loadGIS();
+  google.accounts.oauth2.initTokenClient({
+   client_id:config(),scope:'https://www.googleapis.com/auth/drive.file',
+   error_callback:e=>{welcomeBusy(false);status('認証を完了できませんでした：'+e.type)},
+   callback:async r=>{
+    try{
+     if(r.error||!r.access_token){status('Google認証を完了できませんでした。再接続してください。');return}
+     token=r.access_token;
+     const seconds=Number(r.expires_in);
+     if(Number.isFinite(seconds)&&seconds>0){
+      setExpiry(Date.now()+Math.min(seconds,3600)*1000);
+     }
+     await attachCloud();
+     await saveTabGrant();
+    }catch(e){forgetCloud();status(e.message)}
+    finally{welcomeBusy(false)}
+   }
+  }).requestAccessToken({prompt:'select_account'});
+ }catch(e){welcomeBusy(false);status('Google接続失敗：'+e.message)}
+}
+async function api(path,opts={}){
+ if(checkExpiry()||!token)throw Object.assign(Error(expiredMessage),{expired:true});
+ let r;
+ try{
+  const signal=!opts.method&&typeof AbortSignal!=='undefined'&&AbortSignal.timeout?AbortSignal.timeout(45000):undefined;
+  r=await fetch('https://www.googleapis.com/'+path,{signal,...opts,cache:'no-store',headers:{Authorization:'Bearer '+token,...opts.headers}});
+ }catch{
+  throw Object.assign(Error('Googleと通信できません。接続状況を確認してください。'),{network:true});
+ }
+ if(r.status===401){
+  forgetCloud();status(expiredMessage);
+  throw Object.assign(Error(expiredMessage),{expired:true});
+ }
+ if(!r.ok)throw Object.assign(Error('Google API '+r.status),{network:r.status>=500});
+ return r.status===204?null:r.json();
+}
 let autoReady=false;
 function validSnapshot(d){
  return !!d && ['records','body','photos','templates'].every(k=>Array.isArray(d[k])) && !!d.goals &&
@@ -95,13 +213,27 @@ async function locateSnapshot(){
  folder=dir?.id||null;
  return folder?await findFile('trelog.json',folder):null;
 }
-async function attachCloud(){
+async function attachCloud(resume=null){
  stopAuto();remote=null;
  const about=await api('drive/v3/about?fields=user(permissionId)');
+ if(!about.user?.permissionId||resume&&resume.owner!==about.user.permissionId)throw Error('接続先を確認してください');
  owner=about.user.permissionId;
  remote=await locateSnapshot();
  const cloud=remote?await api('drive/v3/files/'+remote.id+'?alt=media'):null;
  if(remote&&!validSnapshot(cloud))throw Error('Driveのデータ形式を確認してください');
+ if(!token||checkExpiry())throw Object.assign(Error(expiredMessage),{expired:true});
+ if(resume){
+  // A reload is read-only. Restore autosave only after a previously completed
+  // sync and an exact comparison with both snapshots. Never merge at startup.
+  const incoming=cloud&&JSON.stringify(cloud);
+  if(resume.synced&&incoming&&incoming===JSON.stringify(db)){
+   baseline=incoming;autoReady=true;dirty=false;
+   status('接続済み・同期済み　'+overview(db));return;
+  }
+  try{sessionStorage.removeItem(syncMarker)}catch{}
+  status('接続済み・同期前　端末 '+overview(db)+' ／ Drive '+overview(cloud)+'　「今すぐ同期」で確認してください。');
+  return;
+ }
  finishWelcome();
  
  const msg='接続済み・同期前　端末 '+overview(db)+' ／ Drive '+overview(cloud);
@@ -110,12 +242,14 @@ async function attachCloud(){
 }
 function queueCloud(){
  dirty=true;
+ if(checkExpiry()||waitingOnline||busy&&!autoReady)return;
  if(!token||!autoReady||welcomeConnecting){status(token?'端末に保存・「今すぐ同期」で確認してください':'未接続（端末内保存）');return}
  clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>syncCloud(true),1500);
 }
 async function syncCloud(auto=false){
+ if(busy||welcomeConnecting||(auto&&!autoReady)||checkExpiry())return;
+ if(waitingOnline&&!auto){await restoreTabGrant();return}
  if(!token){status('Googleに接続してください');return}
- if(busy||welcomeConnecting||(auto&&!autoReady))return;
  busy=true;clearTimeout(cloudSyncTimer);status('同期内容を確認中…');
  const session=token;
  try{
@@ -158,11 +292,23 @@ async function syncCloud(auto=false){
     await installSnapshot(result);render();
   }
   baseline=snap;autoReady=true;dirty=JSON.stringify(db)!==snap;
+  if(grantId)try{sessionStorage.setItem(syncMarker,grantId)}catch{}
   status('同期済み '+new Date().toLocaleTimeString()+'　'+overview(result));
   if(dirty)queueCloud();
  }catch(e){stopAuto();status('同期停止：'+e.message);if(!auto)alert('同期停止：'+e.message)}
  finally{busy=false}
 }
-function disconnectCloud(){
- if(busy||welcomeConnecting){alert('処理が終わってから切断してください');return}stopAuto();if(token&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(token,()=>{});token='';remote=null;folder=null;owner='';status('切断しました（端末データは維持）')
+async function disconnectCloud(){
+ if(busy||welcomeConnecting){alert('処理が終わってから切断してください');return}
+ const previous=token;
+ forgetCloud();
+ status('切断しました（端末データは維持）');
+ if(previous&&!window.TorelogAndroid){
+  try{
+   await loadGIS();
+   if(!token&&!welcomeConnecting)google.accounts.oauth2.revoke(previous,()=>{});
+  }catch{
+   if(!token)status('このタブでは切断しました。Google側の許可はアカウントの接続管理で確認してください。');
+  }
+ }
 }

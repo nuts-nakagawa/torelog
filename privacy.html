@@ -7,7 +7,7 @@
 </head><body>
 <header class="mast"><div class="wrap"><a class="brand" href="about.html" aria-label="トレログの紹介"><svg aria-hidden="true" viewBox="0 0 36 32" fill="currentColor"><g transform="rotate(-30 18 16)"><rect x="0" y="14" width="36" height="4" rx="2"/><rect x="3" y="9" width="4" height="14" rx="2"/><rect x="8" y="5" width="5" height="22" rx="2"/><rect x="23" y="5" width="5" height="22" rx="2"/><rect x="29" y="9" width="4" height="14" rx="2"/></g></svg>トレログ</a><a class="btn" href="./">アプリを開く<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a></div></header>
 <main class="article">
-<a class="kicker" href="about.html">トレログについて</a><article><h1>プライバシーポリシー</h1><time datetime="2026-12-21">制定・施行　2026年12月21日</time>
+<a class="kicker" href="about.html">トレログについて</a><article><h1>プライバシーポリシー</h1><time datetime="2026-12-21">制定・施行　2026年12月21日</time><br><time datetime="2026-12-22">最終改定　2026年12月22日</time>
 <p class="intro">トレログは、運動や体の変化を記録するためのアプリです。記録はまず端末に保存します。Google連携は任意です。同期すると、選択したGoogleアカウントのDriveにも、体型写真を含む記録が保存されます。</p>
 <section>
 <h2>端末で扱う情報と目的</h2>
@@ -24,6 +24,7 @@
 <h3>接続したとき</h3>
 <p>利用者が許可すると、トレログはGoogleから一時的なアクセストークンを取得し、接続先のDriveのユーザー識別子、アプリ用フォルダとファイルの名前・ID・版情報、保存済みの記録を読み取ります。端末とDriveの内容の比較、重複や変更の確認、記録の同期に使います。Googleのパスワードはトレログでは取得しません。</p>
 <p>求める権限は <code>https://www.googleapis.com/auth/drive.file</code> です。トレログが作成したファイルや、利用者がこのアプリにアクセスを許可したファイルを扱う権限です。トレログは同期に必要な「トレログ」フォルダと「trelog.json」を検索し、読み取り、作成、更新します。</p>
+<p>ブラウザ版では、同じタブの再読み込み後も接続を復元するため、アクセストークンと接続先の識別子などを暗号化し、タブのセッションストレージに一時保存します。暗号鍵は端末のIndexedDBで管理します。復元できるのはGoogleの有効期限内で最長1時間です。切断時や期限切れの検知時にこのタブの接続情報を削除します。認証情報は運動記録やバックアップファイルには含めません。共有端末では利用後に「切断」を選んでください。</p>
 <h3>同期したとき</h3>
 <p>接続だけでは端末やDriveの記録を書き換えません。「今すぐ同期」を実行すると、端末とDriveの記録を比較します。差がある初回同期では確認画面を表示します。同期後は接続中に保存した変更が自動でDriveにも反映されます。体型写真、身体記録、運動記録、目標などがひとつのファイルに入ります。写真だけを同期から外す設定はありません。</p>
 <p>通信は端末とGoogleの間で行います。運営者が管理する別のサーバーにこれらの記録を収集しません。運営者はGoogleから取得したデータを販売せず、広告配信やAIモデルの学習には使いません。利用者が選んだ同期機能の提供に必要なGoogleとの通信を除き、第三者への提供は行いません。Google APIから取得する情報の利用と他のアプリへの転送は、利用制限を含む<a href="https://developers.google.com/terms/api-services-user-data-policy">Google API サービスのユーザーデータに関するポリシー</a>に従います。</p>
@@ -43,7 +44,7 @@
  <li><strong>出力ファイルを削除する</strong>　JSONやCSVは利用者が選んだ保存先で管理・削除してください。JSONには登録した体型写真も含まれます。ファイルやDriveのフォルダを他人と共有する際はご注意ください。</li>
 </ol>
 </section>
-<section><h2>変更のお知らせ</h2><p>この方針を変更する場合は、このページに変更内容と適用日を掲載します。新しい目的での利用に同意が必要な場合は、利用を始める前に確認します。</p></section>
+<section><h2>変更のお知らせ</h2><p>2026年12月22日から、ブラウザで再読み込みしたときにGoogle接続を復元できるよう、接続情報を暗号化して一時保存します。</p><p>この方針を変更する場合は、このページに変更内容と適用日を掲載します。新しい目的での利用に同意が必要な場合は、利用を始める前に確認します。</p></section>
 
 <section><h2>お問い合わせ</h2><p>お問い合わせは、Googleの認証画面に表示されるトレログのユーザーサポート連絡先へお願いします。体型写真やバックアップファイルは送らないでください。</p></section></article><a class="btn" href="./">アプリを開く<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
 </main>
